@@ -51,3 +51,9 @@ Sanitized runtime evidence (Railway logs, UTC):
 Operations note: setting the Railway config-file path was rejected as deprecated (nothing changed). Instead the service Dockerfile path, restart policy and resource limits were configured directly, and confirmed by read-back. Dockerfile was selected. The source is pinned; Markdown-only GitHub pushes will not restart the service. Build-log query returned no rows, so no build-log details are claimed.
 
 **Outstanding live test:** the owner must create and authorize a private Discord test application/server and privately enter its token and scope IDs into Railway. No credentials are in GitHub. No live Discord message, intent-off control, connection or sustained usage has been measured; actual message delivery is unverified. The one-shot host validation is complete and the VM stopped. Repeat the bounded live test only on a verified no-charge allowance, and confirm recurring Free availability before any permanent deployment.
+
+### Setup and handover follow-up
+
+The developer reports creating the Discord application and enabling Message Content Intent. That report is not independent validation of application settings. Railway read-back still lists only the offline mode, content-intent and session variables; bot credentials and the test scope are not configured. The host bill remains $0.00 on Trial at this read-back. No live deployment was triggered.
+
+The agreed direction is Discord-only, read-only feedback analysis first, with an explicitly separate private test server. No Studio, game-server integration, auto-replies, or external dashboard for this milestone. A future FAQ module, if approved, would be constrained to owner-maintained notes and have no tools or privileged access. See [owner handover](12-owner-handover.md). No private conversation or personal data reproduced.

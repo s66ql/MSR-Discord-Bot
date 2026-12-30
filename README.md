@@ -47,6 +47,7 @@ flowchart TD
 | [Free hosting comparison](docs/09-free-hosting.md) | Railway Free and alternatives, quota and no-card constraints |
 | [Prototype setup and live test](docs/10-prototype-setup.md) | Create the official test app, deploy the bounded listener and compare content intent on/off |
 | [Prototype results](docs/11-prototype-results.md) | Confirmed work and outstanding validation |
+| [Owner handover](docs/12-owner-handover.md) | Collaboration, ownership, isolation and next steps |
 | [Offline event lab](lab/README.md) | Executable synthetic checks of how a bot should process events |
 
 ## Budget and current status
