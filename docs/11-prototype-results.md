@@ -70,3 +70,19 @@ The agreed direction is Discord-only, read-only feedback analysis first, with an
 This independently confirms Discord Gateway readiness with content intent requested. It does not yet prove delivery or classification of a human's messages. Awaiting the consenting tester's five synthetic fixtures; no fixture events had been observed at the last check. Actual Guild/channel/author IDs and token remain private. The bounded test has a 600-second limit and Never restart policy. Pre-deploy bill was $0.00 (Trial).
 
 Subsequent runtime log check at 18:12 MYT found four `non_fixture_discarded` events and one `content_missing_or_empty`, all with left=0 right=0 controls=0. This demonstrates that the configured scope received actual Gateway message events, including nonempty but nonmatching content, without retaining or printing raw content. No fixture classification had yet been observed, and the reason for the empty field is unknown. Exact synthetic fixtures and controlled intent-off comparison remain pending.
+
+### Live intent-on test: 7/7 operations passed
+
+30 December 2026, 18:13–18:15 MYT. The consenting tester sent the five exact fictional fixtures individually, edited the first to the right-turn fixture and deleted that message. Railway runtime evidence (UTC):
+
+```text
+10:13:27.811 fixture_create label=LEFT_EN | left=1 right=0 controls=0
+10:13:56.126 fixture_create label=LEFT_MS | left=2 right=0 controls=0
+10:13:58.528 fixture_create label=LEFT_ID | left=3 right=0 controls=0
+10:14:00.996 fixture_create label=RIGHT_EN | left=3 right=1 controls=0
+10:14:03.420 fixture_create label=MOVE_CONTROLS | left=3 right=1 controls=1
+10:15:25.251 fixture_update label=RIGHT_EN | left=2 right=2 controls=1
+10:15:46.001 fixture_delete tracked_removed=1 | left=2 right=1 controls=1
+```
+
+The actual message-create deliveries, exact multilingual fixture matching, grouping, edit and deletion passed. This is not a general-language or AI benchmark; bulk deletion and out-of-scope live controls were not exercised. Nonfixture and missing-content events did not alter the counts. [Issue #1](https://github.com/s66ql/MSR-Discord-Bot/issues/1) tracks the remaining intent-off and exit tests. Railway bill at 18:16 MYT was $0.00, with $5.00 displayed trial allowance. No raw chat, IDs or credentials published.
