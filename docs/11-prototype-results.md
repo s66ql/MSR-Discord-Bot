@@ -68,3 +68,5 @@ The agreed direction is Discord-only, read-only feedback analysis first, with an
 ```
 
 This independently confirms Discord Gateway readiness with content intent requested. It does not yet prove delivery or classification of a human's messages. Awaiting the consenting tester's five synthetic fixtures; no fixture events had been observed at the last check. Actual Guild/channel/author IDs and token remain private. The bounded test has a 600-second limit and Never restart policy. Pre-deploy bill was $0.00 (Trial).
+
+Subsequent runtime log check at 18:12 MYT found four `non_fixture_discarded` events and one `content_missing_or_empty`, all with left=0 right=0 controls=0. This demonstrates that the configured scope received actual Gateway message events, including nonempty but nonmatching content, without retaining or printing raw content. No fixture classification had yet been observed, and the reason for the empty field is unknown. Exact synthetic fixtures and controlled intent-off comparison remain pending.
