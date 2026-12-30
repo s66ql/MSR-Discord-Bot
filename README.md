@@ -2,7 +2,7 @@
 
 **Moped Street Racing · 30 December 2026 · Zero additional spending**
 
-The idea is to build an official Discord bot that can receive authorized server events in real time and turn player feedback into useful information for the development team. Research first, prototype second, live rollout only with the owner’s agreement. The bot will operate inside Discord. It will not need a Roblox integration, paid API, external dashboard or subscription.
+The idea is to build an official Discord bot that can receive authorized server events in real time and turn player feedback into useful information for the development team. Research first, a private synthetic Gateway prototype next, and live rollout only with the owner’s agreement. The bot will operate inside Discord. It will not need a Roblox integration, paid API, external dashboard or subscription.
 
 ## What we learned about Discord bots
 
@@ -44,10 +44,13 @@ flowchart TD
 | [Zero-cost delivery and GitHub roadmap](docs/06-delivery.md) | Work items, $0 tools, hosting, CI and deployment |
 | [Testing and release criteria](docs/07-pilot.md) | Synthetic event, language, authorization, failure and pilot tests |
 | [Sources](docs/08-sources.md) | Primary documentation behind the decisions |
+| [Free hosting comparison](docs/09-free-hosting.md) | Railway Free and alternatives, quota and no-card constraints |
+| [Prototype setup and live test](docs/10-prototype-setup.md) | Create the official test app, deploy the bounded listener and compare content intent on/off |
+| [Prototype results](docs/11-prototype-results.md) | Confirmed work and outstanding validation |
 | [Offline event lab](lab/README.md) | Executable synthetic checks of how a bot should process events |
 
 ## Budget and current status
 
-**$0 additional spending.** Everything required for the design is free software or a free platform feature. Run the app on an existing, authorized computer during normal uptime. No paid hosting, subscriptions, API keys for commercial AI, expiring credits or billing methods. Existing equipment, electricity, connectivity and volunteer time are assumptions. There is no continuous uptime promise when that computer is off.
+**$0 additional spending.** Everything required for the design is free software or a free platform feature. For a cloud test, use Railway Free within its recurring free allowance and with no payment method. Existing authorized hardware is the fallback. No paid hosting, subscriptions, API keys for commercial AI, expiring credits or billing methods. Existing equipment, electricity, connectivity and volunteer time are assumptions. There is no continuous uptime promise when that computer is off.
 
-This is a public research repository. No real Discord data, IDs, secrets, logs or configuration belong here. No connection to the live server or Discord app deployment has been made.
+This is a public research repository. No real Discord data, IDs, secrets, logs or configuration belong here. A narrowly scoped Rust prototype is being prepared in this repository. No connection to the live MSR server or verified Discord deployment has been made.

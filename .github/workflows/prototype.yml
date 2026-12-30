@@ -1,0 +1,33 @@
+name: Prototype tests
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'Cargo.*'
+      - 'Dockerfile'
+      - 'railway.toml'
+      - '.github/workflows/prototype.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Rust version
+        run: rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0 && rustc --version && cargo --version
+      - name: Test
+        run: cargo test --locked -j 2
+      - name: Release build
+        run: cargo build --locked --release -j 2
+      - name: Test configuration failure without secrets
+        run: |
+          set +e
+          ./target/release/msr-discord-prototype
+          result=$?
+          set -e
+          test "$result" = 2
+      - name: Research lab
+        run: python3 -m unittest discover -s lab -v
