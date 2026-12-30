@@ -177,7 +177,8 @@ impl Pilot {
     }
     pub fn update(&mut self, guild: Option<u64>, channel: u64, id: u64,
         text: Option<&str>) -> Outcome {
-        if !self.scope(guild,channel) { return Outcome::Ignored; }
+        // A scoped, previously accepted message key suffices when a partial event omits guild_id.
+        if self.frozen || guild.is_some_and(|g| g != self.guild) || !self.channels.contains(&channel) { return Outcome::Ignored; }
         let key = (channel,id);
         let Some(old) = self.entries.get(&key).copied() else { return Outcome::Ignored; };
         let Some(text) = text else { return Outcome::Ignored; };
@@ -189,7 +190,7 @@ impl Pilot {
     }
     pub fn delete(&mut self, guild: Option<u64>, channel: u64,
         ids: impl IntoIterator<Item=u64>) -> Outcome {
-        if !self.scope(guild,channel) { return Outcome::Ignored; }
+        if self.frozen || guild.is_some_and(|g| g != self.guild) || !self.channels.contains(&channel) { return Outcome::Ignored; }
         let mut n = 0;
         for id in ids {
             let key = (channel,id);
@@ -285,12 +286,12 @@ mod tests {
         p.create(Some(1),2,10,false,5,"game crashes");
         assert_eq!(p.create(Some(1),2,10,false,5,"game crashes"),Outcome::Duplicate);
         assert_eq!(p.update(Some(1),3,5,Some("FPS drops")),Outcome::Ignored);
-        assert_eq!(p.update(Some(1),2,5,Some("FPS drops")),Outcome::Updated(Topic::Performance));
+        assert_eq!(p.update(None,2,5,Some("FPS drops")),Outcome::Updated(Topic::Performance));
         assert_eq!(p.update(Some(1),2,5,Some("game works now")),Outcome::Withdrawn);
         assert_eq!(p.create(Some(1),2,10,false,5,"game crashes"),Outcome::Ignored);
         p.create(Some(1),3,10,false,6,"game crashes");
         assert_eq!(p.delete(Some(1),2,[6]),Outcome::Ignored);
-        assert_eq!(p.delete(Some(1),3,[6]),Outcome::Deleted(1));
+        assert_eq!(p.delete(None,3,[6]),Outcome::Deleted(1));
         let s=p.freeze();
         assert!(s.is_empty());
         assert_eq!(p.create(Some(1),2,10,false,8,"game crashes"),Outcome::Ignored);
