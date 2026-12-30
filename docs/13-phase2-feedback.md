@@ -48,7 +48,7 @@ Expected: 4 bug candidates (left 2, right 1, performance 1), 2 suggestions (cont
 Edit the first message to `bug: right steering is broken after respawn`. Expected left 1, right 2, performance 1. Delete that same message; expected left 1, right 1, performance 1, 2 suggestions and 1 review (6 total). Optionally send one new marked report and edit it to remove the marker; no net change. If approved, send a fixture in a separate private channel where the bot is denied access; no event should be classified. These negative live controls are tracked separately.
 
 4. At session expiry the digest must arrive in the private report channel, with the final aggregates and no raw text or mentions. Verify `feedback_report_sent`, `feedback_test_end`, and host VM stopped. A tester verifies the visible post without exposing private contents. Verify no extra paid resources/bill.
-5. Restore `MSR_MODE=offline-smoke` and `MSR_CONTENT_INTENT=off` without redeploying. The host is stopped. The owner can keep or remove the synthetic report.
+5. Restore `MSR_MODE=feedback-smoke` and `MSR_CONTENT_INTENT=off` without redeploying. The host is stopped. The owner can keep or remove the synthetic report.
 
 ## Testing
 
@@ -58,3 +58,7 @@ Edit the first message to `bug: right steering is broken after respawn`. Expecte
 - SDK tests cover exact guild/channel and privacy guard. CI tests release executable without token and feedback smoke mode without network. Real Gateway, REST posting and test end must be confirmed in Railway separately.
 
 Official references: [Serenity ChannelId](https://docs.rs/serenity/0.12.5/serenity/model/id/struct.ChannelId.html), [GuildChannel](https://docs.rs/serenity/0.12.5/serenity/model/channel/struct.GuildChannel.html), [allowed mentions](https://docs.rs/serenity/0.12.5/serenity/builder/struct.CreateAllowedMentions.html). No new dependency or lockfile changes.
+
+## Verified demo handover (30 December 2026)
+
+The final live test used dedicated private `#msr-test-intake` and separate `#msr-reports`, not the active existing bugs channel. The bot explicitly has View Channel allow and Send Messages, Send Messages in Threads, Read Message History, and Manage Messages denies on intake; report has View Channel and Send Messages allow. Both channels explicitly deny @everyone View Channel, but administrator/owner access remains. The live session used 600 seconds (remote UI latency) and left the report visible with six fictional grouped submissions. See [verified results](14-phase2-results.md). The service is stopped with feedback-smoke and intent off, and no recurring deployment was enabled. Use private IDs and credentials directly in Railway only. Future live reruns need the owner-approved scope, cost check and explicit activation.
