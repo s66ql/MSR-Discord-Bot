@@ -86,3 +86,34 @@ Subsequent runtime log check at 18:12 MYT found four `non_fixture_discarded` eve
 ```
 
 The actual message-create deliveries, exact multilingual fixture matching, grouping, edit and deletion passed. This is not a general-language or AI benchmark; bulk deletion and out-of-scope live controls were not exercised. Nonfixture and missing-content events did not alter the counts. [Issue #1](https://github.com/s66ql/MSR-Discord-Bot/issues/1) tracks the remaining intent-off and exit tests. Railway bill at 18:16 MYT was $0.00, with $5.00 displayed trial allowance. No raw chat, IDs or credentials published.
+
+### Intent control, automatic exit and free-plan check
+
+30 December 2026, 18:21–18:25 MYT.
+
+**Intent-on automatic shutdown:**
+
+```text
+10:21:04.407 test_session_expired
+10:21:04.883 private_test_end
+10:21:05.059 Stopping VM for replica 1
+```
+
+The user authorized continuation of the private test. The service was redeployed with `MSR_CONTENT_INTENT=off` and a shorter 180-second session; all credentials and scope variables remained untouched. Deployment reached SUCCESS and the Gateway connected. The tester was asked to send the same exact non-mention fixture. Three scoped message events lacked content and no fixtures were classified. The exact text in this control cannot be independently recovered from the logs; tester confirmation of the requested exact fixture was outstanding at report time.
+
+```text
+10:22:10.727 private_test_start content_intent=false session_seconds=180
+10:22:12.516 gateway_ready
+10:23:25.650 content_missing_or_empty | left=0 right=0 controls=0
+10:24:44.629 content_missing_or_empty | left=0 right=0 controls=0
+10:24:51.836 content_missing_or_empty | left=0 right=0 controls=0
+10:25:10.873 test_session_expired
+10:25:11.568 private_test_end
+10:25:11.657 Stopping VM for replica 1
+```
+
+Both bounded sessions ended without automatic restart. Intent-off observable behavior passed; exact text confirmation is separate. For the intent-on run, sampled one-minute averages ranged from 15.46 to 15.54 MB memory and 0.000293 to 0.001057 CPU cores (one missing sample); these are a small private test, not a production load benchmark. Final Railway billing snapshot was $0.00 current and projected bill, $5.00 displayed trial credit, no paid plan. Usage may be delayed; recurring Free eligibility and 24/7 costs remain unverified. No paid service or card was added.
+
+Service left dormant: after the second VM stopped, set `MSR_MODE=offline-smoke`, `MSR_CONTENT_INTENT=off` without triggering deployments. Verified latest deployment unchanged and no staged changes. The bot token remains stored privately in Railway; no private credentials were read or logged. Service was not deployed to MSR. For the next authorized test, restore `private-test`, set intent and duration intentionally, check billing, then deploy. No production analytics or reports have been implemented.
+
+Documentation write note: first final-results update rejected because an unsupported argument was supplied; no change was made. Retried using the supported update-file fields.
