@@ -57,3 +57,14 @@ Operations note: setting the Railway config-file path was rejected as deprecated
 The developer reports creating the Discord application and enabling Message Content Intent. That report is not independent validation of application settings. Railway read-back still lists only the offline mode, content-intent and session variables; bot credentials and the test scope are not configured. The host bill remains $0.00 on Trial at this read-back. No live deployment was triggered.
 
 The agreed direction is Discord-only, read-only feedback analysis first, with an explicitly separate private test server. No Studio, game-server integration, auto-replies, or external dashboard for this milestone. A future FAQ module, if approved, would be constrained to owner-maintained notes and have no tools or privileged access. See [owner handover](12-owner-handover.md). No private conversation or personal data reproduced.
+
+### Private live test — connection established
+
+30 December 2026, 18:11 MYT. Developer reported installing the bot in an authorized private test channel and entering credentials directly in Railway. Verified the seven configuration variable names without retrieving their values; reviewed the non-destructive staged update and applied it. The deployment reached SUCCESS. Sanitized runtime evidence (UTC):
+
+```text
+10:11:04.202 private_test_start content_intent=true session_seconds=600
+10:11:06.238 gateway_ready
+```
+
+This independently confirms Discord Gateway readiness with content intent requested. It does not yet prove delivery or classification of a human's messages. Awaiting the consenting tester's five synthetic fixtures; no fixture events had been observed at the last check. Actual Guild/channel/author IDs and token remain private. The bounded test has a 600-second limit and Never restart policy. Pre-deploy bill was $0.00 (Trial).
