@@ -60,7 +60,7 @@ impl EventHandler for Handler {
         self.record(|state|state.create(m.guild_id.map(|x|x.get()),m.channel_id.get(),m.author.id.get(),
             m.author.bot,m.id.get(),&m.content));
     }
-    async fn message_update(&self, _: Context, event: MessageUpdateEvent) {
+    async fn message_update(&self, _: Context, _: Option<Message>, _: Option<Message>, event: MessageUpdateEvent) {
         self.record(|state|state.update(event.guild_id.map(|id|id.get()),event.channel_id.get(),
             event.id.get(),event.content.as_deref()));
     }
