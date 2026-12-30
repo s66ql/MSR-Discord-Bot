@@ -250,3 +250,6 @@ mod tests {
 
 // Phase 2 scoped opt-in analysis.
 pub mod feedback;
+
+// Phase 3 offline synthetic complaint pilot. Not connected to Gateway.
+pub mod complaints;
