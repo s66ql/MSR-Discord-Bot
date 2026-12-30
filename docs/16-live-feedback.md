@@ -1,0 +1,40 @@
+# Phase 4 — MSR Feedback Analyst (real complaint mode)
+
+30 December 2026 (MYT). Sabir explicitly requested skipping the synthetic demonstration and proceeding with the actual bot. This phase keeps the existing dedicated Discord identity/service but adds a production mode. The approved scope is **specific feedback text channels only**, initially the single channel supplied privately by Sabir. No blanket server reading, staff/private surveillance, DMs, history, message export, user profiling, or model training.
+
+## How the actual bot works
+
+Discord official bot Gateway → explicit guild/channel gate → reject bots/webhooks/unapproved channels → local English/Malay/Indonesian complaint classifier → fixed engineering category → bounded volatile daily window → private staff digest. No prefix, commands, paid LLM or database. The report counts complaint candidates, not verified bugs, unique players or individual behavior. It has no moderation power. Accepted message keys and fixed category labels only stay in RAM during the report window to handle duplicates, edits and deletions; discarded at rollover or exit. Ordinary chat/noncomplaints are not retained. No raw message text or usernames/author IDs in logs, report, disk or repository. The classifier is a deterministic heuristic; unseen slang and mixed/sarcastic messages may be missed and false positives are possible.
+
+Code: `src/live_runtime.rs`, `MSR_MODE=complaint-live`. Source branch `phase4-live-feedback`. The one-shot `complaint-live-smoke` is internal automated validation, not a separate Discord demo requirement. Existing prototype modes are preserved.
+
+## Production permissions and notice
+
+- Miy or an authorized MSR manager installs the dedicated bot using the previously supplied guild-install invite (zero requested server-wide permissions), then restricts **effective** channel permissions. A zero-permission invitation alone does not remove inherited @everyone access.
+- Bot must be installed in exactly one guild. No Administrator or broad management roles. Deny View Channel on unrelated actual channels/categories' child channels. In the selected feedback text channels allow View Channel only; deny Send Messages, Read Message History, create/send in threads and management. In a distinct staff-only report text channel, explicitly deny @everyone View Channel, grant bot View Channel + Send Messages, deny history/thread and management permissions. Authorized staff members and admins retain access as configured by Miy. Confirm report channel has no broad member role access.
+- Startup and five-minute REST audits inspect only channel ACL metadata, guild roles and the bot's own member record. Fail closed if approved channels are missing, unrelated channels are visible, effective read-only/report permissions fail, or one-guild READY scope fails. The report channel is rechecked before every send. Output contains no raw content or identifiers. Threads/forum parent messages are not yet implemented; standard text channels only. No history requests.
+- Post an advance member notice clearly designating the feedback channel as automated feedback triage, stating the purpose/limits, who receives aggregates, and an unmonitored alternative/support contact (e.g. support tickets), confirmed by the owner. Only game-related feedback should be submitted; do not post personal information. The gate value is an operator switch, not proof of authorization. If Discord review is required, obtain it before live use; do not bypass.
+
+References reviewed: [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) restricts API data to stated, legitimate functionality, prohibits mining/scraping, profiles and unauthorized AI training. [Privileged Intent guidance](https://support-dev.discord.com/hc/en-us/articles/6205754771351-How-do-I-get-Privileged-Intents-for-my-bot) requires review once the app is accessible to 10,000 unique users; follow the Developer Portal's instructions. [Serenity permission calculation](https://docs.rs/serenity/latest/serenity/model/guild/struct.PartialGuild.html) uses the bot's member roles and channel overwrites.
+
+## Production configuration (private environment variables only)
+
+Name | Value / meaning
+---|---
+`DISCORD_BOT_TOKEN` | Dedicated app token; enter directly in Railway secret field, never GitHub or chat.
+`MSR_MODE` | `complaint-live` (only once prerequisites verified; default dormant smoke)
+`MSR_CONTENT_INTENT` | `on` (portal intent allowed)
+`MSR_COMPLAINT_LIVE_GATE` | `owner-notice-posted` (set only after posted notice and verified owner scope)
+`MSR_COMPLAINT_GUILD_ID` | Approved MSR server ID
+`MSR_COMPLAINT_CHANNEL_IDS` | 1–32 distinct approved standard text channel IDs, comma-separated
+`MSR_COMPLAINT_REPORT_CHANNEL_ID` | Distinct private staff report text channel ID
+`MSR_LIVE_REPORT_SECONDS` | Default 86400 (24 hours); 300–86400 configurable. A report after 15 minutes can validate the actual mode, then switch back to daily.
+`MSR_LIVE_MAX_HOURS` | Default 24-hour free-trial cap; 1–168 hours, or explicitly 0 for continuous use once hosting limits confirmed.
+
+The report timer starts when Gateway READY is observed. It sends category counts ordered by frequency, reports zero if none, and warns on capacity. Window cap: 16,384 tracked message keys; possible undercount if reached. No durable state: restart or failure loses unsent counts; already-sent report messages in Discord are retained according to owner policy. Edit/delete only adjusts known accepted messages in the current window; no backfill. Brief ACL audits pause processing, and downtime can cause incomplete counts. A reporting failure stops the runtime rather than posting repeatedly. An initial 24-hour cap protects trial consumption; continuous operation is possible only when free hosting remains sustainable. Railway trial status is not a guarantee of permanent free hosting. No paid upgrade or external model.
+
+## Evidence and launch status
+
+- Implementation commits `61d639f3749c1ae2d4a2e0f145dc5959ad12f390`, `a790add511ba63b384460020a2706f4feba21b1a`, `7f6476c7a8434e32361e6ede5c19a4983e4ea8df`. [Draft PR #4](https://github.com/s66ql/MSR-Discord-Bot/pull/4).
+- [CI run 52769687929](https://github.com/s66ql/MSR-Discord-Bot/actions/runs/52769687929) started; results pending. New tests cover scope, channel ACLs, normal chat/bot/unrelated/DM rejection, corrections, deduplication, bounded cap, aggregate rollovers, no-network smoke. Prior phase smoke on Railway passed and stopped. No production live data access or deployment yet.
+- Owner-installed bot/ACL and posted notice, actual feedback channel type, report channel ID, secret token, and real Gateway success are not yet verified. Do not activate until resolved. No need for another fictional-message Discord demo; verify actual production operation once approved.
