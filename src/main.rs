@@ -1,4 +1,4 @@
-use msr_discord_prototype::{Outcome, Scope, State};
+use msr_discord_prototype::{Outcome, Scope, State, Summary, Fixture};
 use serenity::all::{ChannelId, Context, EventHandler, GatewayIntents, GuildId, Message,
     MessageId, MessageUpdateEvent, Ready};
 use serenity::{async_trait, Client};
@@ -72,8 +72,40 @@ impl EventHandler for Handler {
     }
 }
 
+// One-shot runtime smoke test; no token, Discord connection or real data.
+fn offline_smoke() {
+    let mut state = State::new(Scope { guild: 1, channel: 2, author: 3 });
+    let fixtures = [
+        ("MSR-TEST: Left turn stops working after I respawn.", Fixture::LeftEn),
+        ("MSR-TEST: Lepas respawn, motor tak boleh belok kiri.", Fixture::LeftMs),
+        ("MSR-TEST: Habis respawn, tombol belok kiri nggak jalan.", Fixture::LeftId),
+        ("MSR-TEST: Right turn stops working after I respawn.", Fixture::RightEn),
+        ("MSR-TEST: Please let me move the touch controls.", Fixture::MoveControls),
+    ];
+    println!("offline_smoke_start (synthetic; no Discord connection)");
+    for (i, (message, expected)) in fixtures.iter().enumerate() {
+        let outcome = state.create(Some(1), 2, 3, false, 10 + i as u64, message);
+        assert_eq!(outcome, Outcome::Created(*expected));
+        let s = state.summary();
+        println!("{} | left={} right={} controls={}", outcome.label(), s.left, s.right, s.controls);
+    }
+    assert_eq!(state.summary(), Summary { left: 3, right: 1, controls: 1 });
+    assert_eq!(state.update(Some(1), 2, 10, Some(fixtures[3].0)), Outcome::Updated(Fixture::RightEn));
+    assert_eq!(state.summary(), Summary { left: 2, right: 2, controls: 1 });
+    assert_eq!(state.delete(Some(1), 2, [10]), Outcome::Deleted(1));
+    assert_eq!(state.summary(), Summary { left: 2, right: 1, controls: 1 });
+    assert_eq!(state.create(Some(1), 9, 3, false, 99, fixtures[0].0), Outcome::Ignored);
+    assert_eq!(state.create(Some(1), 2, 3, false, 99, ""), Outcome::ContentMissing);
+    assert_eq!(state.create(Some(1), 2, 3, false, 99, "invented nonfixture"), Outcome::NonFixture);
+    println!("offline_smoke_pass left=2 right=1 controls=1; exits without network");
+}
+
 #[tokio::main(flavor = "multi_thread", worker_threads = 2)]
 async fn main() {
+    if env::var("MSR_MODE").as_deref() == Ok("offline-smoke") {
+        offline_smoke();
+        return;
+    }
     let config=match Config::load() {
         Ok(c)=>c, Err(e)=> { eprintln!("configuration_error: {e}"); std::process::exit(2); }
     };

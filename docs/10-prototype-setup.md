@@ -33,6 +33,10 @@ Confirm account and workspace show the permanent **Free** plan (US$5 monthly usa
 
 Review staged changes. Deploy. Open deployment logs, verify "private_test_start" and "gateway_ready". If not ready, diagnose token/intent/network and check the actual deployment state. The app exits after its time limit and has a Never restart policy. Normal ending is expected. Never extend the run to keep a free service artificially active.
 
+### Optional cloud smoke test (no credentials)
+
+Set only `MSR_MODE=offline-smoke` and deploy the reviewed commit. It runs the synthetic create/edit/delete and scope checks in the release executable and exits. Expect `offline_smoke_pass left=2 right=1 controls=1`. It makes no Discord connection. A runtime smoke test can use an existing no-charge Trial allowance, but normal operation must use the recurring Free allowance or the local fallback. Then add the real private-test variables together and switch the mode to `private-test` when you are ready for the actual Discord test. Keep restart policy Never.
+
 ## 3. Exercise actual message delivery
 
 Write the following five separate messages from your ordinary human test account, exactly as printed. Do not mention the bot. Use the private configured test channel only. These are made-up reports.
