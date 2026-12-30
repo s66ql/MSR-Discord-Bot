@@ -48,5 +48,13 @@ jobs:
           result=$?
           set -e
           test "$result" = 2
+      - name: Live complaint smoke and fail-closed configuration
+        run: |
+          MSR_MODE=complaint-live-smoke ./target/release/msr-discord-prototype
+          set +e
+          MSR_MODE=complaint-live ./target/release/msr-discord-prototype
+          result=$?
+          set -e
+          test "$result" = 2
       - name: Research lab
         run: python3 -m unittest discover -s lab -v
