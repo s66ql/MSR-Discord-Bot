@@ -247,3 +247,6 @@ mod tests {
         assert_eq!(s.summary(),Summary::default());
     }
 }
+
+// Phase 2 scoped opt-in analysis.
+pub mod feedback;

@@ -48,10 +48,11 @@ flowchart TD
 | [Prototype setup and live test](docs/10-prototype-setup.md) | Create the official test app, deploy the bounded listener and compare content intent on/off |
 | [Prototype results](docs/11-prototype-results.md) | Confirmed work and outstanding validation |
 | [Owner handover](docs/12-owner-handover.md) | Collaboration, ownership, isolation and next steps |
-| [Offline event lab](lab/README.md) | Executable synthetic checks of how a bot should process events |
+| [Phase 2 feedback analyzer](docs/13-phase2-feedback.md) | Scoped local classification and automatic private digest |\n| [Phase 2 results](docs/14-phase2-results.md) | CI and live test evidence |\n| [Offline event lab](lab/README.md) | Executable synthetic checks of how a bot should process events |
 
 ## Budget and current status
 
 **$0 additional spending.** Everything required for the design is free software or a free platform feature. For a cloud test, use Railway Free within its recurring free allowance and with no payment method. Existing authorized hardware is the fallback. No paid hosting, subscriptions, commercial AI APIs or billing methods. A bounded smoke-test used existing trial credit; sustained hosting must qualify for recurring free allowance. Existing equipment, electricity, connectivity and volunteer time are assumptions. There is no continuous uptime promise when that computer is off.
 
 This is a public research repository. No real Discord data, IDs, secrets, logs or configuration belong here. The narrowly scoped Rust prototype has passed GitHub Actions, Railway container smoke testing, and seven live Discord message operations in a private authorized test channel (five exact fixture creates, one edit and one deletion). A separate intent-off control received three scoped events with empty content and zero classified fixtures; the tester confirmed sending the exact control message, completing the comparison. Both live sessions shut down automatically, and Railway displayed a $0.00 bill on Trial. The service is dormant. This is not a general-purpose language classifier or 24/7 production deployment. No connection to the live MSR server has been made.
+\nPhase 2 adds a separate opt-in, rules-based private feedback test mode and a one-shot aggregate Discord report. Testing pending; no production deployment.\n
