@@ -16,3 +16,38 @@ This log is restricted to verifiable results and invented fixtures. No bot token
 - [CI attempt 2](https://github.com/s66ql/MSR-Discord-Bot/actions/runs/52722590362), commit `87d11bae22e774377a5f562b773da25ce75ad1dc`: SUCCESS. 11 Rust state tests and 2 Serenity payload tests passed; no failures. Optimized release compilation succeeded in 1m27s; missing-mode startup failed closed with the expected exit code 2; 11 Python event-lab tests passed. Local Python rerun also passed all 11.
 - Railway workspace initially showed Trial, available $5 credit and $0 usage/current/projected bill; no paid plan or invoices. A private project `MSR-Discord-Bot`, environment `prototype`, and one empty service `discord-prototype` were created. No persistent storage, public domain, additional service or payment method was added. This is trial-backed validation only, not a promise of permanent Free availability.
 - Added the explicit one-shot `MSR_MODE=offline-smoke` mode to verify the container executable and fixture processing without a token or Discord connection. It exits after printing redacted synthetic results. CI and Railway runtime evidence pending.
+
+### Verified Railway smoke-test result
+
+30 December 2026, 17:40–17:43 MYT (UTC+8).
+
+| Check | Observed result |
+| --- | --- |
+| [CI attempt 3](https://github.com/s66ql/MSR-Discord-Bot/actions/runs/52723169056) | SUCCESS; 13 Rust tests, release build, fail-closed configuration check, one-shot smoke, 11 Python tests |
+| Pinned source | ca7794ea6f2dd3f8143c36864dc60b3558f870bf |
+| Railway deployment lifecycle | BUILDING → DEPLOYING → SUCCESS |
+| Docker runtime | One Singapore replica booted, emitted all five fixture labels, passed assertions, and stopped |
+| Initial counts | left=3 right=1 controls=1 |
+| Final counts after edit/delete | left=2 right=1 controls=1 |
+| Network/secret usage | Offline mode; no Discord token or Gateway connection |
+| Runtime resource configuration | 0.25 vCPU, 250 MB memory cap, one replica, Never restart |
+| Extra infrastructure | No domain, TCP proxy, volume, database, public endpoints or additional services |
+| Billing snapshot after test | Trial, $0.00 current bill, $0.00 projected bill, $5.00 displayed credit; no paid plan or invoicing. Usage can be delayed. |
+
+Sanitized runtime evidence (Railway logs, UTC):
+
+```
+09:42:52.880 Booting VM for replica 1
+09:42:57.189 offline_smoke_start (synthetic; no Discord connection)
+09:42:57.191 fixture_create label=LEFT_EN | left=1 right=0 controls=0
+09:42:57.191 fixture_create label=LEFT_MS | left=2 right=0 controls=0
+09:42:57.191 fixture_create label=LEFT_ID | left=3 right=0 controls=0
+09:42:57.191 fixture_create label=RIGHT_EN | left=3 right=1 controls=0
+09:42:57.191 fixture_create label=MOVE_CONTROLS | left=3 right=1 controls=1
+09:42:57.192 offline_smoke_pass left=2 right=1 controls=1; exits without network
+09:42:57.301 Stopping VM for replica 1
+```
+
+Operations note: setting the Railway config-file path was rejected as deprecated (nothing changed). Instead the service Dockerfile path, restart policy and resource limits were configured directly, and confirmed by read-back. Dockerfile was selected. The source is pinned; Markdown-only GitHub pushes will not restart the service. Build-log query returned no rows, so no build-log details are claimed.
+
+**Outstanding live test:** the owner must create and authorize a private Discord test application/server and privately enter its token and scope IDs into Railway. No credentials are in GitHub. No live Discord message, intent-off control, connection or sustained usage has been measured; actual message delivery is unverified. The one-shot host validation is complete and the VM stopped. Repeat the bounded live test only on a verified no-charge allowance, and confirm recurring Free availability before any permanent deployment.
