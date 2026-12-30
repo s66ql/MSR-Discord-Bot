@@ -50,3 +50,7 @@ Railway's [current Free Plan documentation](https://docs.railway.com/pricing/fre
 ### Production artifact deployment result
 
 Railway deployment `52b19733-c075-4208-9805-76252368fceb`: **SUCCESS**. Runtime logs: 14:31:31.020 UTC VM boot; 14:31:34.587 UTC `complaint_live_smoke_pass total=2 channels=2 (synthetic; no network)`; 14:31:34.801 UTC VM stop. This was an automated artifact verification, not a live Discord demo. No connection to MSR or raw member data. Post-build billing readback: plan trial, bill $0, credit balance $5; no paid upgrade. Source pinned; production credentials and permission gate remain unset. Actual bot can be activated after Miy's authorized installation, scoped ACLs, private report channel, posted notice, and bot-token secure entry. No second synthetic Discord pilot required.
+
+### Production branding — 30 December 2026
+
+The requested public identity is **MSR Feedback Analyst**, not a demo. Existing Railway service and production mode already use that identity. In the dedicated Discord Developer Portal application's General Information, the name and purpose-specific description were entered. Save and bot username readback could not be verified: the PC returned to user control, and Chrome DevTools MCP reported connection refused at its local debugging endpoint. Existing application/invite preserved; no bot token reset, deployment or activation. Finish saving and verify the bot username before owner installation. Historical records remain intact.
