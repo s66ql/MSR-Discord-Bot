@@ -1,4 +1,5 @@
 mod feedback_runtime;
+mod complaint_runtime;
 use msr_discord_prototype::{Outcome, Scope, State, Summary, Fixture};
 use serenity::all::{ChannelId, Context, EventHandler, GatewayIntents, GuildId, Message,
     MessageId, MessageUpdateEvent, Ready};
@@ -127,6 +128,22 @@ fn feedback_smoke() {
 
 #[tokio::main(flavor = "multi_thread", worker_threads = 2)]
 async fn main() {
+    if env::var("MSR_MODE").as_deref() == Ok("complaint-pilot") {
+        let code=complaint_runtime::run().await;
+        if code!=0 {std::process::exit(code);}
+        return;
+    }
+    if env::var("MSR_MODE").as_deref() == Ok("complaint-smoke") {
+        use msr_discord_prototype::complaints::{Pilot,Outcome,Topic};
+        let mut s=Pilot::new(1,&[2,3],&[10],4).expect("synthetic scope");
+        assert_eq!(s.create(Some(1),2,10,false,1,"game ni lag teruk"),Outcome::Accepted(Topic::Performance));
+        assert_eq!(s.create(Some(1),3,10,false,2,"motor takleh belok kiri"),Outcome::Accepted(Topic::Steering));
+        assert_eq!(s.create(Some(1),3,10,false,3,"jom race bro"),Outcome::NonComplaint);
+        assert_eq!(s.create(Some(1),4,10,false,4,"game crashes"),Outcome::Ignored);
+        assert_eq!(s.freeze().values().sum::<usize>(),2);
+        println!("complaint_smoke_pass total=2 channels=2 (synthetic; no network)");
+        return;
+    }
     if env::var("MSR_MODE").as_deref() == Ok("offline-smoke") {
         offline_smoke();
         return;
