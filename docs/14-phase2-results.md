@@ -6,4 +6,31 @@ Build changes: separate feedback mode preserving the Phase 1 executable and smok
 
 ## Evidence
 
-Pending first CI attempt.
+### Free CI run — SUCCESS
+
+[GitHub Actions run 52740011758](https://github.com/s66ql/MSR-Discord-Bot/actions/runs/52740011758), code commit `5d0e6c81e47886e5bb7b490017f7dbb93e1d506c`.
+
+| Check | Observed result |
+| --- | --- |
+| Rust library tests (old + new) | 21 passed |
+| Runtime/SDK unit tests | 3 passed |
+| Integration corpus tests | 2 passed, 63/63 authored synthetic classification cases |
+| Research lab regression | 11 passed |
+| Optimized release compile | Passed in 2m20s |
+| Missing config | Expected fail-closed exit code 2 |
+| Phase 1 offline smoke | Passed |
+| Phase 2 offline smoke | Passed; final aggregate bugs=3 suggestions=1 review=1 total=5 |
+
+No Rust tests failed. A local Python diagnostic mirroring the lexicon also found no corpus mismatches; it is not independent validation of Rust behavior. The CI Rust results are authoritative. The 63 designed examples are overlap with the rule design and not a benchmark of unknown real-world messages. No new dependencies or commercial API credentials.
+
+### Railway one-shot runtime validation — SUCCESS
+
+30 December 2026, 19:29–19:32 MYT. Checked workspace Trial plan with $5.00 displayed allowance and $0.00 bill before deploying. Connected the existing single, bounded, restart-Never service to the pinned branch/commit. Set `MSR_MODE=feedback-smoke`, `MSR_CONTENT_INTENT=off` without exposing or changing the token. Build completed and Railway reported SUCCESS. Sanitized runtime log (UTC):
+
+```text
+11:31:52.869 Booting VM for replica 1
+11:31:55.292 feedback_smoke_pass bugs=3 suggestions=1 review=1 total=5 (no network)
+11:31:55.387 Stopping VM for replica 1
+```
+
+Read-back: 0.25 vCPU, 250 MB cap, one Singapore replica, Never restart; no extra resources created. Current bill $0.00, $5.00 displayed trial allowance; permanent recurring free hosting still unverified and usage may lag. The service remains in no-network smoke mode. No Phase 2 live messages or reports were sent. User requested all preparation first and one consolidated live test at the end. Next: owner-approved private report channel setup and final test per [Phase 2 setup](13-phase2-feedback.md).
