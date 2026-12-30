@@ -1,49 +1,53 @@
-# Moped Street Racing – Discord feedback bot
+# MSR Discord Bot — technical research and proposal
 
-**Proposal for the server owner · 30 December 2026**  
-Research and a test plan only. No bot has joined a server. All examples are fictional.
+**Moped Street Racing · 30 December 2026 · Zero additional spending**
 
-**Can one moderator tell the developers what to test next without reading the whole chat?** Try one reporting channel, one private staff channel and one daily digest for seven days. Start with a private test server and decide separately whether to run the live pilot.
+The idea is to build an official Discord bot that can receive authorized server events in real time and turn player feedback into useful information for the development team. Research first, prototype second, live rollout only with the owner’s agreement. The bot will operate inside Discord. It will not need a Roblox integration, paid API, external dashboard or subscription.
 
-## A 30-second example
+## What we learned about Discord bots
 
-Three players submit a bug about steering on Android after a respawn. They describe it in different ways.
+A Discord bot is a separate application account. A program connects to Discord's **Gateway** over WebSocket to receive events and uses the **REST API** to send messages, manage commands and perform authorized lookups. The application must be installed, have the right permissions in each channel and receive the appropriate event intents. The Message Content privileged intent governs unrestricted access to the text of ordinary messages.
 
-| Language | Example report |
+A bot can technically handle new messages, modifications, deletions, reactions, threads and selected moderator actions. It cannot automatically see every conversation, use a normal member’s identity or recover every event after a prolonged outage.
+
+Discord's [Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) restricts unnecessary data collection, scraping, data mining, user profiling and AI training. We can implement a legitimate, purpose-specific feedback and moderation service using the official interfaces. Server-wide conversation archiving for general analytics is outside the proposed scope.
+
+## Proposed system
+
+```mermaid
+flowchart TD
+    D["MSR Discord server"] --> G["Gateway events and commands"]
+    G --> P{"Authorized purpose and channel?"}
+    P -->|No| X["Discard"]
+    P -->|Yes| B["Rust bot"]
+    B --> R["Feedback and review"]
+    B --> M["Moderation assistance"]
+    R --> S[("Protected local SQLite")]
+    S --> A["Local rules and optional offline AI"]
+    A --> Q["Staff review"]
+    M --> Q
+    Q --> O["Discord reports and alerts"]
+```
+
+**First prove** the bot connection, events, permissions, command responses and recovery using fictional examples in a test guild. Then implement the feedback service. Expand live event handling for specifically disclosed functions only after reviewing permissions, policy and necessity. Staff should be able to review suggestions, inspect bug clusters and receive summaries without opening another app.
+
+## Research and build documents
+
+| Start here | Contents |
 | --- | --- |
-| Malay | “Lepas respawn, motor tak boleh belok kiri.” |
-| Indonesian | “Habis respawn, tombol belok kiri nggak jalan.” |
-| English | “Left turn stops working after I respawn.” |
+| [How Discord bots work](docs/00-discord-mechanics.md) | Bot identity, Gateway lifecycle, REST, event types, intents, permission model, history, interactions, rate limits and threads |
+| [Owner briefing](docs/01-owner-pitch.md) | Objective, demonstration, decision and expectations |
+| [Technical research and alternatives](docs/02-research.md) | What to reuse, available libraries, feature feasibility, local AI |
+| [Feature specification](docs/03-workflow.md) | Feedback, moderation, messages, commands and staff reporting |
+| [Architecture and data flows](docs/04-architecture.md) | Rust implementation, storage, classification, reliability and scale |
+| [Permissions and privacy](docs/05-privacy.md) | Access configuration, policy, deletion and safety |
+| [Zero-cost delivery and GitHub roadmap](docs/06-delivery.md) | Work items, $0 tools, hosting, CI and deployment |
+| [Testing and release criteria](docs/07-pilot.md) | Synthetic event, language, authorization, failure and pilot tests |
+| [Sources](docs/08-sources.md) | Primary documentation behind the decisions |
+| [Offline event lab](lab/README.md) | Executable synthetic checks of how a bot should process events |
 
-The bot suggests one issue for a moderator to check. A similar report about **right** steering stays separate. After review, the staff digest might say this.
+## Budget and current status
 
-> **Android steering after respawn**  
-> 3 reports grouped by staff. Reproduction pending.  
-> **Next test** — Respawn on Android and try turning left. Check whether the right button still works.  
-> **Suggestion** — Two submissions ask for movable controls. Review them separately from the bug.
+**$0 additional spending.** Everything required for the design is free software or a free platform feature. Run the app on an existing, authorized computer during normal uptime. No paid hosting, subscriptions, API keys for commercial AI, expiring credits or billing methods. Existing equipment, electricity, connectivity and volunteer time are assumptions. There is no continuous uptime promise when that computer is off.
 
-Counts describe submitted forms. They cannot establish unique players, game-wide demand or confirmed defects.
-
-## What we would build
-
-Players use `/bug` or `/suggest` and receive a private ticket number. Staff confirm or split possible duplicates, check trends and review a digest inside Discord. Players can check, correct or withdraw their own reports. The first version uses structured fields and a small multilingual dictionary. AI is an optional later experiment.
-
-The pilot excludes server-wide collection, chat history imports, direct messages, voice, attachments, automatic punishment, an external dashboard and game integration. The [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) prohibits data mining, scraping and user profiling. A bot role alone cannot authorize those uses.
-
-## Read in order
-
-| Document | What it answers |
-| --- | --- |
-| [Owner pitch](docs/01-owner-pitch.md) | What would change for players and moderators? |
-| [Research and alternatives](docs/02-research.md) | What can Discord already do? When is a bot worth building? |
-| [Commands and workflow](docs/03-workflow.md) | How does a report reach the right person? |
-| [Architecture](docs/04-architecture.md) | How would Rust, Discord and SQLite work together? |
-| [Privacy and permissions](docs/05-privacy.md) | What can the bot access and how can someone remove their data? |
-| [GitHub implementation plan](docs/06-delivery.md) | What do we build first, how much could it cost and how do we ship safely? |
-| [Pilot scorecard](docs/07-pilot.md) | What would justify continuing or stopping? |
-| [Source notes](docs/08-sources.md) | Which findings are documented and which are design estimates? |
-| [Offline research lab](lab/README.md) | Which counting and deletion rules can we check today? |
-
-**Decision requested now** — Approve a test with fictional reports and nominate one reviewer. Live installation, real data processing, paid hosting and external AI each need a separate decision.
-
-> **Public repository.** Keep bug details, personal information, Discord IDs, screenshots, exports, logs and credentials out of GitHub. Use invented fixtures for contributions.
+This is a public research repository. No real Discord data, IDs, secrets, logs or configuration belong here. No connection to the live server or Discord app deployment has been made.
