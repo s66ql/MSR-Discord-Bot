@@ -56,3 +56,9 @@ flowchart TD
 
 This is a public research repository. No real Discord data, IDs, secrets, logs or configuration belong here. The narrowly scoped Rust prototype has passed GitHub Actions, Railway container smoke testing, and seven live Discord message operations in a private authorized test channel (five exact fixture creates, one edit and one deletion). A separate intent-off control received three scoped events with empty content and zero classified fixtures; the tester confirmed sending the exact control message, completing the comparison. Both live sessions shut down automatically, and Railway displayed a $0.00 bill on Trial. The service is dormant. This is not a general-purpose language classifier or 24/7 production deployment. No connection to the live MSR server has been made.
 \nPhase 2 adds a separate opt-in, rules-based private feedback test mode and a one-shot aggregate Discord report. Free CI passed (26 Rust tests, 63/63 authored synthetic classification examples and 11 Python regression tests), plus a no-network Railway container smoke test. Live Phase 2 intake, edit/delete, private digest and shutdown remain pending the consolidated authorized test. No production deployment.\n
+
+## Actual complaint analyst (Phase 4)
+
+The new actual bot mode, `MSR_MODE=complaint-live`, listens for real game complaint candidates in explicitly owner-approved feedback **text channels** (no prefixes), classifies English/Malay/Indonesian locally and sends private scheduled aggregate summaries. No synthetic tester IDs in this mode; no history, raw text storage, user profiles or paid AI API. It fails closed on missing owner-notice gate, unsafe effective channel permissions, extra guilds, and unavailable report channel. 
+
+See [Phase 4 real deployment / handoff](docs/16-live-feedback.md) for setup variables, required owner permissions and notice, free trial limits, verification, and restart/accuracy limitations. The existing pilot modes are unchanged. 
