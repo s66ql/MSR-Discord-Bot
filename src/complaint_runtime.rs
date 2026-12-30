@@ -1,5 +1,6 @@
-//! Owner-approved, bounded synthetic multi-channel pilot only. No production
-//! passive monitoring mode. A dedicated single-guild bot must be configured.
+//! Owner-approved, bounded synthetic pilot only. A selected feedback channel
+//! can host consenting testers' demo messages; not production passive monitoring.
+//! A dedicated single-guild bot must be configured.
 use msr_discord_prototype::complaints::{Outcome, Pilot, Topic};
 use serenity::{all::{Channel, ChannelId, ChannelType, Context, CreateAllowedMentions,
     CreateMessage, EventHandler, GatewayIntents, GuildId, Message, MessageId,
@@ -8,7 +9,7 @@ use serenity::{all::{Channel, ChannelId, ChannelType, Context, CreateAllowedMent
 use std::{collections::{BTreeMap, HashSet}, env, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}, time::Duration};
 use tokio::sync::Notify;
 
-struct Config { token: String, guild: u64, channels: Vec<u64>, testers: Vec<u64>, report: u64, seconds: u64 }
+struct Config { token: String, guild: u64, channels: Vec<u64>, testers: Vec<u64>, report: u64, seconds: u64, feedback_demo: bool }
 
 fn id(value: &str) -> Option<u64> { value.parse().ok().filter(|n| *n > 0) }
 fn list(value: &str, limit: usize) -> Option<Vec<u64>> {
@@ -31,13 +32,20 @@ impl Config {
         let report = get_id("MSR_COMPLAINT_REPORT_CHANNEL_ID")?;
         let channels = env::var("MSR_COMPLAINT_CHANNEL_IDS").ok()
             .and_then(|v| list(&v, 32)).ok_or("invalid pilot channel list")?;
-        if channels.len() < 2 || channels.contains(&report) {return Err("two distinct intake channels and separate report required");}
+        let feedback_demo = match env::var("MSR_COMPLAINT_DEMO_SCOPE").as_deref() {
+            Ok("feedback-channel") => true,
+            Ok("private-pilot") | Err(env::VarError::NotPresent) => false,
+            _ => return Err("invalid demo scope"),
+        };
+        if channels.contains(&report) || (feedback_demo && channels.len() != 1) || (!feedback_demo && channels.len() < 2) {
+            return Err("feedback demo requires exactly one intake; private pilot requires at least two; report must be separate");
+        }
         let testers = env::var("MSR_COMPLAINT_TESTER_IDS").ok()
             .and_then(|v| list(&v,16)).ok_or("invalid consenting tester list")?;
         let seconds = env::var("MSR_COMPLAINT_SESSION_SECONDS").ok()
             .and_then(|v| v.parse().ok()).filter(|n| (60..=600).contains(n))
             .ok_or("pilot duration must be 60–600 seconds")?;
-        Ok(Self { token, guild, channels, testers, report, seconds })
+        Ok(Self { token, guild, channels, testers, report, seconds, feedback_demo })
     }
 }
 struct Handler { guild: u64, state: Arc<Mutex<Pilot>>, ready: Arc<AtomicBool>, mismatch: Arc<Notify> }
@@ -87,10 +95,14 @@ fn private_text(channel: &Channel, guild: u64, channel_id: u64) -> bool {
         _ => false,
     }
 }
-async fn verify(http: &Http, guild: u64, channels: &[u64], report: u64) -> bool {
+fn guild_text(channel: &Channel, guild: u64, channel_id: u64) -> bool {
+    matches!(channel, Channel::Guild(g) if g.id.get() == channel_id && g.guild_id.get() == guild && g.kind == ChannelType::Text)
+}
+async fn verify(http: &Http, guild: u64, channels: &[u64], report: u64, feedback_demo: bool) -> bool {
     for channel_id in channels.iter().copied().chain([report]) {
         match tokio::time::timeout(Duration::from_secs(10), ChannelId::new(channel_id).to_channel(http)).await {
-            Ok(Ok(channel)) if private_text(&channel,guild,channel_id) => {},
+            Ok(Ok(channel)) if (feedback_demo && channel_id != report && guild_text(&channel,guild,channel_id))
+                || private_text(&channel,guild,channel_id) => {},
             _ => return false,
         }
     }
@@ -113,10 +125,10 @@ pub async fn run() -> i32 {
             Ok(c)=>c,Err(_)=>{eprintln!("complaint_pilot_client_initialization_failed");return 3;}
         };
     let http=client.http.clone();
-    if !verify(&http,cfg.guild,&cfg.channels,cfg.report).await {
-        eprintln!("complaint_pilot_private_channel_check_failed");return 5;
+    if !verify(&http,cfg.guild,&cfg.channels,cfg.report,cfg.feedback_demo).await {
+        eprintln!("complaint_pilot_channel_scope_check_failed");return 5;
     }
-    println!("complaint_pilot_private_channels_verified count={}",cfg.channels.len());
+    println!("complaint_pilot_channels_verified count={}",cfg.channels.len());
     let manager=client.shard_manager.clone();
     let expired=tokio::select! {
         _=client.start()=>{eprintln!("complaint_pilot_gateway_ended_early");false},
@@ -128,8 +140,8 @@ pub async fn run() -> i32 {
     let counts=match state.lock(){Ok(mut s)=>s.freeze(),Err(_)=>return 6};
     manager.shutdown_all().await;
     if !expired || !was_ready {println!("complaint_pilot_report_skipped");return 4;}
-    if !verify(&http,cfg.guild,&cfg.channels,cfg.report).await {
-        eprintln!("complaint_pilot_channel_privacy_changed");return 6;
+    if !verify(&http,cfg.guild,&cfg.channels,cfg.report,cfg.feedback_demo).await {
+        eprintln!("complaint_pilot_channel_scope_changed");return 6;
     }
     let report=digest(&counts,cfg.seconds);
     if report.chars().count()>1900 {return 6;}
@@ -158,7 +170,11 @@ mod tests {
         let private=channel(json!([{"id":"100","type":0,"allow":"0","deny":"1024"}]));
         assert!(private_text(&private,100,200));
         assert!(!private_text(&private,99,200));
-        assert!(!private_text(&channel(json!([])),100,200));
+        let public=channel(json!([]));
+        assert!(!private_text(&public,100,200));
+        assert!(guild_text(&public,100,200));
+        assert!(!guild_text(&public,99,200));
+        assert!(!guild_text(&public,100,201));
     }
     #[test] fn digest_only_aggregate_and_fixed_labels() {
         let mut counts=BTreeMap::new();counts.insert(Topic::Performance,2);
