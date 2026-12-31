@@ -226,7 +226,7 @@ async fn audit(http:&Http,scope:&Scope)->Result<(),&'static str> {
             if !channel_ok(scope,gid,id,c.kind,perms,private) {
                 // Private deployment diagnostics: channel metadata and permission bits only.
                 // Never log messages, names, member identities or credentials.
-                eprintln!("channel_acl_failed report_target={} kind={:?} private={} effective_bits={:#x}",gid==scope.report_guild && id==scope.report,c.kind,private,perms.bits());
+                eprintln!("channel_acl_failed channel_id={} source_target={} report_target={} kind={:?} private={} effective_bits={:#x}",id,gid==scope.guild && scope.channels.contains(&id),gid==scope.report_guild && id==scope.report,c.kind,private,perms.bits());
                 return Err(if gid==scope.guild {"source_channel_permissions_outside_approved_scope"} else {"report_channel_permissions_outside_approved_scope"});
             }
             if gid==scope.guild && scope.channels.contains(&id) {seen.insert(id);}
