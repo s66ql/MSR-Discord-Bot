@@ -182,16 +182,26 @@ fn channel_ok(scope:&Scope,guild:u64,id:u64,kind:ChannelType,perms:Permissions,p
     // Categories expose only metadata, not message streams; non-approved actual channels cannot be visible.
     kind==ChannelType::Category || !perms.contains(Permissions::VIEW_CHANNEL)
 }
+fn expected_identity_matches(expected:Option<&str>,actual:u64)->bool {
+    expected.and_then(positive)==Some(actual)
+}
 async fn audit(http:&Http,scope:&Scope)->Result<(),&'static str> {
     let me=http.get_current_user().await.map_err(|_|"bot_identity_unavailable")?;
     if !me.bot {return Err("not_a_bot");}
+    // Bind the deployment token to the intended application without logging identities or credentials.
+    let expected=env::var("MSR_EXPECTED_BOT_ID").ok();
+    if !expected_identity_matches(expected.as_deref(),me.id.get()) {return Err("expected_bot_identity_mismatch_or_missing");}
     let mut seen=HashSet::new();
     let mut report_seen=false;
     for gid in scope.guilds() {
         let guild_id=GuildId::new(gid);
         let guild=guild_id.to_partial_guild(http).await.map_err(|_|if gid==scope.guild {"source_guild_unavailable"} else {"report_guild_unavailable"})?;
         let bot=guild_id.member(http,me.id).await.map_err(|_|if gid==scope.guild {"source_bot_membership_unavailable"} else {"report_bot_membership_unavailable"})?;
-        if guild.member_permissions(&bot).intersects(forbidden_management()) {return Err(if gid==scope.guild {"overbroad_source_guild_permissions"} else {"overbroad_report_guild_permissions"});}
+        let excess=guild.member_permissions(&bot)&forbidden_management();
+        if !excess.is_empty() {
+            eprintln!("permission_audit management_bits={:#x} assigned_role_count={} report_guild={}",excess.bits(),bot.roles.len(),gid==scope.report_guild);
+            return Err(if gid==scope.guild {"overbroad_source_guild_permissions"} else {"overbroad_report_guild_permissions"});
+        }
         let channels=guild_id.channels(http).await.map_err(|_|"channel_acl_list_unavailable")?;
         for c in channels.values() {
             let id=c.id.get();
@@ -323,6 +333,13 @@ pub fn smoke() {
 mod tests {
     use super::*;
     fn scope()->Scope{Scope::new(1,vec![2,3],9,4).unwrap()}
+    #[test] fn identity_binding_fails_closed() {
+        assert!(expected_identity_matches(Some("123"),123));
+        assert!(!expected_identity_matches(None,123));
+        assert!(!expected_identity_matches(Some("456"),123));
+        assert!(!expected_identity_matches(Some("malformed"),123));
+        assert!(!expected_identity_matches(Some("0"),0));
+    }
     #[test] fn live_smoke() {smoke();}
     #[test] fn scope_validation() {
         for (g,c,r) in [(0,vec![2],4),(1,vec![],4),(1,vec![2,2],4),(1,vec![2,4],4),(1,vec![0],4),(1,vec![2],0)] {
