@@ -217,6 +217,7 @@ async fn audit(http:&Http,scope:&Scope)->Result<(),&'static str> {
             return Err(if gid==scope.guild {"overbroad_source_guild_permissions"} else {"overbroad_report_guild_permissions"});
         }
         let channels=guild_id.channels(http).await.map_err(|_|"channel_acl_list_unavailable")?;
+        let mut rejected=0usize;
         for c in channels.values() {
             let id=c.id.get();
             let perms=guild.user_permissions_in(c,&bot);
@@ -226,11 +227,15 @@ async fn audit(http:&Http,scope:&Scope)->Result<(),&'static str> {
             if !channel_ok(scope,gid,id,c.kind,perms,private) {
                 // Private deployment diagnostics: channel metadata and permission bits only.
                 // Never log messages, names, member identities or credentials.
-                eprintln!("channel_acl_failed channel_id={} source_target={} report_target={} kind={:?} private={} effective_bits={:#x}",id,gid==scope.guild && scope.channels.contains(&id),gid==scope.report_guild && id==scope.report,c.kind,private,perms.bits());
-                return Err(if gid==scope.guild {"source_channel_permissions_outside_approved_scope"} else {"report_channel_permissions_outside_approved_scope"});
+                rejected+=1;
+                if rejected<=100 {eprintln!("channel_acl_failed channel_id={} source_target={} report_target={} kind={:?} private={} effective_bits={:#x}",id,gid==scope.guild && scope.channels.contains(&id),gid==scope.report_guild && id==scope.report,c.kind,private,perms.bits());}
             }
             if gid==scope.guild && scope.channels.contains(&id) {seen.insert(id);}
             if gid==scope.report_guild && id==scope.report {report_seen=true;}
+        }
+        if rejected!=0 {
+            eprintln!("channel_acl_failed_total={rejected} report_guild={}",gid==scope.report_guild);
+            return Err(if gid==scope.guild {"source_channel_permissions_outside_approved_scope"} else {"report_channel_permissions_outside_approved_scope"});
         }
     }
     if seen!=scope.channels {return Err("approved_source_channel_missing");}
