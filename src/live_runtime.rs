@@ -2,7 +2,7 @@
 //! No history reads, raw message storage, user profiles, external AI, or broad ingestion.
 use msr_discord_prototype::complaints::{classify_complaint, Topic};
 use serenity::{all::{ChannelId, ChannelType, Context, CreateAllowedMentions, CreateMessage,
-    EventHandler, GatewayIntents, Guild, GuildId, Message, MessageId, MessageUpdateEvent,
+    EventHandler, GatewayIntents, Guild, GuildId, Message, MessageId, MessageUpdateEvent, ExecuteWebhook, Webhook, WebhookType,
     PermissionOverwriteType, Permissions, Ready, RoleId}, async_trait, http::Http, Client};
 use std::{collections::{BTreeMap, HashMap, HashSet}, env, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}}, time::Duration};
 use tokio::{sync::Notify, time::{Instant, MissedTickBehavior}};
@@ -11,16 +11,16 @@ const MAX_TRACKED: usize = 16_384;
 const AUDIT_SECONDS: u64 = 300;
 const MIN_REPORT_COUNT: usize = 5;
 #[derive(Clone, Debug)]
-struct Scope { guild: u64, channels: HashSet<u64>, report_guild: u64, report: u64 }
+struct Scope { guild: u64, channels: HashSet<u64>, report_guild: u64, report: u64, webhook_only: bool }
 impl Scope {
     fn new(guild: u64, channels: Vec<u64>, report_guild: u64, report: u64) -> Option<Self> {
         let n=channels.len();
         let channels:HashSet<_>=channels.into_iter().collect();
         if guild==0 || report_guild==0 || report==0 || n==0 || n>32 || channels.len()!=n
             || channels.contains(&0) || channels.contains(&report) {return None;}
-        Some(Self {guild,channels,report_guild,report})
+        Some(Self {guild,channels,report_guild,report,webhook_only:false})
     }
-    fn guilds(&self)->HashSet<u64> {HashSet::from([self.guild,self.report_guild])}
+    fn guilds(&self)->HashSet<u64> {if self.webhook_only {HashSet::from([self.guild])} else {HashSet::from([self.guild,self.report_guild])}}
     fn guilds_match(&self, ids:impl IntoIterator<Item=u64>)->bool {
         let ids:Vec<_>=ids.into_iter().collect();
         let expected=self.guilds();
@@ -30,7 +30,12 @@ impl Scope {
         guild==Some(self.guild) && self.channels.contains(&channel) && channel!=self.report
     }
 }
-struct Config { token:String, scope:Scope, report_seconds:u64, max_hours:u64 }
+struct Config { token:String, scope:Scope, report_seconds:u64, max_hours:u64, webhook_url:Option<String> }
+fn valid_webhook_url(url:&str)->bool {
+    let Some(tail)=url.strip_prefix("https://discord.com/api/webhooks/") else{return false;};
+    let Some((id,token))=tail.split_once('/') else{return false;};
+    positive(id).is_some() && token.len()>=40 && token.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'-'||b==b'_')
+}
 fn positive(v:&str)->Option<u64> {v.parse().ok().filter(|n|*n>0)}
 fn id_list(v:&str)->Option<Vec<u64>> {v.split(',').map(|v|positive(v.trim())).collect()}
 fn bounded(v:Result<String,env::VarError>, default:u64, min:u64,max:u64)->Option<u64>{
@@ -50,13 +55,22 @@ impl Config {
         if token.is_empty() || token.chars().any(char::is_whitespace) {return Err("invalid bot token format");}
         let get_id=|k:&str|env::var(k).ok().and_then(|s|positive(&s)).ok_or("missing or invalid Discord scope ID");
         let channels=env::var("MSR_COMPLAINT_CHANNEL_IDS").ok().and_then(|s|id_list(&s)).ok_or("invalid approved channel list")?;
-        let scope=Scope::new(get_id("MSR_COMPLAINT_GUILD_ID")?,channels,get_id("MSR_COMPLAINT_REPORT_GUILD_ID")?,get_id("MSR_COMPLAINT_REPORT_CHANNEL_ID")?)
+        let mut scope=Scope::new(get_id("MSR_COMPLAINT_GUILD_ID")?,channels,get_id("MSR_COMPLAINT_REPORT_GUILD_ID")?,get_id("MSR_COMPLAINT_REPORT_CHANNEL_ID")?)
             .ok_or("distinct approved channels and report required")?;
         let report_seconds=bounded(env::var("MSR_LIVE_REPORT_SECONDS"),86400,300,86400).ok_or("report interval must be 300–86400 seconds")?;
         // 24-hour cap by default protects a free trial. 0 means continuous, only
         // after the operator explicitly checks hosting limits. Other values 1–168h.
         let max_hours=bounded(env::var("MSR_LIVE_MAX_HOURS"),24,0,168).ok_or("max hours must be 0–168")?;
-        Ok(Self {token,scope,report_seconds,max_hours})
+        let webhook_url=match env::var("MSR_REPORT_TRANSPORT").as_deref() {
+            Ok("webhook")=>{
+                let url=env::var("MSR_REPORT_WEBHOOK_URL").map_err(|_|"missing report webhook credential")?;
+                if !valid_webhook_url(&url) || scope.guild==scope.report_guild {return Err("invalid cross-server webhook configuration");}
+                scope.webhook_only=true;Some(url)
+            },
+            Err(env::VarError::NotPresent)=>None,
+            _=>return Err("invalid report transport"),
+        };
+        Ok(Self {token,scope,report_seconds,max_hours,webhook_url})
     }
 }
 #[derive(Default, Debug, PartialEq, Eq)]
@@ -212,7 +226,7 @@ async fn audit(http:&Http,scope:&Scope)->Result<(),&'static str> {
             if !channel_ok(scope,gid,id,c.kind,perms,private) {
                 // Private deployment diagnostics: channel metadata and permission bits only.
                 // Never log messages, names, member identities or credentials.
-                eprintln!("channel_acl_failed channel_id={} report_target={} kind={:?} private={} effective_bits={:#x} forbidden_bits={:#x}",id,gid==scope.report_guild && id==scope.report,c.kind,private,perms.bits(),(perms & if gid==scope.report_guild {report_forbidden()} else {intake_forbidden()}).bits());
+                eprintln!("channel_acl_failed report_target={} kind={:?} private={} effective_bits={:#x}",gid==scope.report_guild && id==scope.report,c.kind,private,perms.bits());
                 return Err(if gid==scope.guild {"source_channel_permissions_outside_approved_scope"} else {"report_channel_permissions_outside_approved_scope"});
             }
             if gid==scope.guild && scope.channels.contains(&id) {seen.insert(id);}
@@ -220,30 +234,43 @@ async fn audit(http:&Http,scope:&Scope)->Result<(),&'static str> {
         }
     }
     if seen!=scope.channels {return Err("approved_source_channel_missing");}
-    if !report_seen {return Err("approved_report_channel_missing");}
+    if !scope.webhook_only && !report_seen {return Err("approved_report_channel_missing");}
     Ok(())
 }
 async fn audit_bounded(http:&Http,scope:&Scope)->Result<(),&'static str> {
     tokio::time::timeout(Duration::from_secs(30),audit(http,scope)).await.map_err(|_|"permission_audit_timeout")?
 }
-async fn check_scope(http:&Http,scope:&Scope,ok:&AtomicBool)->bool {
+async fn approved_webhook(http:&Http,cfg:&Config)->Result<Option<Webhook>,&'static str> {
+    let Some(url)=&cfg.webhook_url else{return Ok(None);};
+    let w=tokio::time::timeout(Duration::from_secs(15),Webhook::from_url(http,url)).await
+        .map_err(|_|"report_webhook_timeout")?.map_err(|_|"report_webhook_unavailable")?;
+    if w.kind!=WebhookType::Incoming || w.guild_id.map(|g|g.get())!=Some(cfg.scope.report_guild)
+        || w.channel_id.map(|c|c.get())!=Some(cfg.scope.report) {return Err("report_webhook_wrong_destination");}
+    Ok(Some(w))
+}
+async fn check_scope(http:&Http,cfg:&Config,ok:&AtomicBool)->bool {
     ok.store(false,Ordering::Release);
-    match audit_bounded(http,scope).await {
-        Ok(())=>{ok.store(true,Ordering::Release);true},
+    match audit_bounded(http,&cfg.scope).await {
+        Ok(())=>match approved_webhook(http,cfg).await {Ok(_)=>{ok.store(true,Ordering::Release);true},Err(e)=>{eprintln!("complaint_live_permission_check_failed: {e}");false}},
         Err(e)=>{eprintln!("complaint_live_permission_check_failed: {e}");false}
     }
 }
 async fn post_report(http:&Http,cfg:&Config,state:&Mutex<Window>,ok:&AtomicBool,seconds:u64,final_report:bool)->bool {
-    if !check_scope(http,&cfg.scope,ok).await{return false;}
+    if !check_scope(http,cfg,ok).await{return false;}
     let s=match state.lock(){Ok(mut w)=>w.rollover(),Err(_)=>return false};
     let content=digest(&s,seconds,cfg.scope.channels.len(),final_report);
     if content.chars().count()>1900 {return false;}
-    let message=CreateMessage::new().content(content).allowed_mentions(CreateAllowedMentions::new()
-        .all_users(false).all_roles(false).everyone(false).replied_user(false));
-    match tokio::time::timeout(Duration::from_secs(15),ChannelId::new(cfg.scope.report).send_message(http,message)).await {
-        Ok(Ok(_))=>{println!("complaint_live_report_sent final={}",final_report);true},
-        _=>{eprintln!("complaint_live_report_send_failed");false}
-    }
+    let mentions=CreateAllowedMentions::new().all_users(false).all_roles(false).everyone(false).replied_user(false);
+    let delivered=match approved_webhook(http,cfg).await {
+        Ok(Some(w))=>match tokio::time::timeout(Duration::from_secs(15),w.execute(http,true,ExecuteWebhook::new().content(content).allowed_mentions(mentions))).await {
+            Ok(Ok(Some(m)))=>m.channel_id.get()==cfg.scope.report,
+            _=>false,
+        },
+        Ok(None)=>tokio::time::timeout(Duration::from_secs(15),ChannelId::new(cfg.scope.report).send_message(http,CreateMessage::new().content(content).allowed_mentions(mentions))).await.is_ok_and(|r|r.is_ok()),
+        Err(_)=>false,
+    };
+    if delivered {println!("complaint_live_report_sent final={}",final_report);}else{eprintln!("complaint_live_report_send_failed");}
+    delivered
 }
 async fn service_loop(http:&Http,cfg:&Config,state:&Mutex<Window>,ready:&AtomicBool,scope_ok:&AtomicBool,ready_evt:&Notify)->i32 {
     if !ready.load(Ordering::Acquire) && tokio::time::timeout(Duration::from_secs(90),ready_evt.notified()).await.is_err() {
@@ -276,7 +303,7 @@ async fn service_loop(http:&Http,cfg:&Config,state:&Mutex<Window>,ready:&AtomicB
                 if !post_report(http,cfg,state,scope_ok,seconds,false).await{return 6;}
             },
             _=audits.tick()=>{
-                if !check_scope(http,&cfg.scope,scope_ok).await{return 5;}
+                if !check_scope(http,cfg,scope_ok).await{return 5;}
             }
         }
     }
@@ -290,7 +317,7 @@ pub async fn preflight()->i32 {
     let cfg=match Config::load_scope(){Ok(c)=>c,Err(e)=>{eprintln!("complaint_live_preflight_configuration_error: {e}");return 2}};
     let http=Http::new(&cfg.token);
     match audit_bounded(&http,&cfg.scope).await {
-        Ok(())=>{println!("complaint_live_preflight_pass guilds={} source_channels={}",cfg.scope.guilds().len(),cfg.scope.channels.len());0},
+        Ok(())=>match approved_webhook(&http,&cfg).await {Ok(_)=>{println!("complaint_live_preflight_pass guilds={} source_channels={}",cfg.scope.guilds().len(),cfg.scope.channels.len());0},Err(e)=>{eprintln!("complaint_live_preflight_failed: {e}");5}},
         Err(e)=>{eprintln!("complaint_live_preflight_failed: {e}");5}
     }
 }
@@ -304,7 +331,7 @@ pub async fn run()->i32 {
             Ok(c)=>c,Err(_)=>{eprintln!("complaint_live_client_initialization_failed");return 3}
         };
     let http=client.http.clone();
-    if !check_scope(&http,&cfg.scope,&ok).await{return 5;}
+    if !check_scope(&http,&cfg,&ok).await{return 5;}
     println!("complaint_live_scope_verified channels={} report_seconds={} max_hours={}",cfg.scope.channels.len(),cfg.report_seconds,cfg.max_hours);
     let manager=client.shard_manager.clone();
     let code=tokio::select! {
@@ -344,6 +371,18 @@ mod tests {
         assert!(!expected_identity_matches(Some("456"),123));
         assert!(!expected_identity_matches(Some("malformed"),123));
         assert!(!expected_identity_matches(Some("0"),0));
+    }
+    #[test] fn webhook_scope_and_credential_validation() {
+        let mut s=scope();s.webhook_only=true;
+        assert!(s.guilds_match([1]));assert!(!s.guilds_match([1,9]));
+        assert!(!s.accepts(Some(9),4));assert!(s.accepts(Some(1),2));
+        let token="a".repeat(64);
+        assert!(valid_webhook_url(&format!("https://discord.com/api/webhooks/123/{token}")));
+        for prefix in ["http://discord.com/api/webhooks/123/","https://example.invalid/api/webhooks/123/","https://discord.com/api/webhooks/0/"] {
+            assert!(!valid_webhook_url(&format!("{prefix}{token}")));
+        }
+        assert!(!valid_webhook_url(&format!("https://discord.com/api/webhooks/123/{token}?wait=true")));
+        assert!(!valid_webhook_url("https://discord.com/api/webhooks/123/short"));
     }
     #[test] fn live_smoke() {smoke();}
     #[test] fn scope_validation() {
