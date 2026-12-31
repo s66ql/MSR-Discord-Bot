@@ -1,5 +1,6 @@
 mod feedback_runtime;
 mod complaint_runtime;
+mod live_runtime;
 use msr_discord_prototype::{Outcome, Scope, State, Summary, Fixture};
 use serenity::all::{ChannelId, Context, EventHandler, GatewayIntents, GuildId, Message,
     MessageId, MessageUpdateEvent, Ready};
@@ -128,6 +129,15 @@ fn feedback_smoke() {
 
 #[tokio::main(flavor = "multi_thread", worker_threads = 2)]
 async fn main() {
+    if env::var("MSR_MODE").as_deref() == Ok("complaint-live") {
+        let code=live_runtime::run().await;
+        if code!=0 {std::process::exit(code);}
+        return;
+    }
+    if env::var("MSR_MODE").as_deref() == Ok("complaint-live-smoke") {
+        live_runtime::smoke();
+        return;
+    }
     if env::var("MSR_MODE").as_deref() == Ok("complaint-pilot") {
         let code=complaint_runtime::run().await;
         if code!=0 {std::process::exit(code);}
