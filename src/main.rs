@@ -1,3 +1,4 @@
+mod feedback_runtime;
 use msr_discord_prototype::{Outcome, Scope, State, Summary, Fixture};
 use serenity::all::{ChannelId, Context, EventHandler, GatewayIntents, GuildId, Message,
     MessageId, MessageUpdateEvent, Ready};
@@ -11,9 +12,10 @@ struct Config {
     session_seconds: u64,
 }
 impl Config {
-    fn load() -> Result<Self, &'static str> {
-        if env::var("MSR_MODE").as_deref() != Ok("private-test") {
-            return Err("MSR_MODE must be private-test");
+    fn load() -> Result<Self, &'static str> { Self::load_for("private-test") }
+    fn load_for(mode:&str) -> Result<Self, &'static str> {
+        if env::var("MSR_MODE").as_deref() != Ok(mode) {
+            return Err("MSR_MODE not selected for this test");
         }
         fn id(k: &str) -> Result<u64, &'static str> {
             env::var(k).ok().and_then(|v| v.parse::<u64>().ok()).filter(|n| *n>0)
@@ -100,10 +102,42 @@ fn offline_smoke() {
     println!("offline_smoke_pass left=2 right=1 controls=1; exits without network");
 }
 
+fn feedback_smoke() {
+    use msr_discord_prototype::feedback::{FeedbackState,Event,Kind};
+    let mut s=FeedbackState::new(Scope {guild:1,channel:2,author:3});
+    for (i,text) in [
+        "feedback: cannot turn left after respawn",
+        "bug: lepas spawn motor tak boleh belok kiri",
+        "masukan: habis respawn motor tidak bisa belok kanan",
+        "feedback: fps drop and game stutter",
+        "cadangan: tambah kawalan yang boleh ubah",
+        "feedback: maybe it was fixed"
+    ].into_iter().enumerate() {
+        assert!(matches!(s.create(Some(1),2,3,false,1+i as u64,text),Event::Accepted(_)));
+    }
+    let sum=s.summary();
+    assert_eq!((sum.bugs,sum.suggestions,sum.review),(4,1,1));
+    assert!(matches!(s.update(Some(1),2,1,Some("bug: right steering broken after respawn")),Event::Updated(l) if l.kind==Kind::Bug));
+    assert_eq!(s.delete(Some(1),2,[1]),Event::Deleted(1));
+    let sum=s.freeze();
+    assert_eq!((sum.bugs,sum.suggestions,sum.review),(3,1,1));
+    assert!(sum.digest(180).contains("Reports: 5"));
+    println!("feedback_smoke_pass bugs=3 suggestions=1 review=1 total=5 (no network)");
+}
+
 #[tokio::main(flavor = "multi_thread", worker_threads = 2)]
 async fn main() {
     if env::var("MSR_MODE").as_deref() == Ok("offline-smoke") {
         offline_smoke();
+        return;
+    }
+    if env::var("MSR_MODE").as_deref() == Ok("feedback-test") {
+        let code=feedback_runtime::run().await;
+        if code!=0 {std::process::exit(code);}
+        return;
+    }
+    if env::var("MSR_MODE").as_deref() == Ok("feedback-smoke") {
+        feedback_smoke();
         return;
     }
     let config=match Config::load() {

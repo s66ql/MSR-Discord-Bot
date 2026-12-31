@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'src/**'
+      - 'tests/**'
       - 'Cargo.*'
       - 'Dockerfile'
       - 'railway.toml'
@@ -19,7 +20,7 @@ jobs:
       - name: Rust version
         run: rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0 && rustc --version && cargo --version
       - name: Test
-        run: cargo test --locked -j 2
+        run: cargo test --locked -j 2 -- --nocapture
       - name: Release build
         run: cargo build --locked --release -j 2
       - name: Test configuration failure without secrets
@@ -31,5 +32,13 @@ jobs:
           test "$result" = 2
       - name: One-shot synthetic runtime smoke
         run: MSR_MODE=offline-smoke ./target/release/msr-discord-prototype
+      - name: Feedback smoke and missing configuration
+        run: |
+          MSR_MODE=feedback-smoke ./target/release/msr-discord-prototype
+          set +e
+          MSR_MODE=feedback-test ./target/release/msr-discord-prototype
+          result=$?
+          set -e
+          test "$result" = 2
       - name: Research lab
         run: python3 -m unittest discover -s lab -v
